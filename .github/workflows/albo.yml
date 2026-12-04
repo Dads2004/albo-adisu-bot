@@ -2,8 +2,8 @@ name: Albo ADISU bot
 
 on:
   schedule:
-    - cron: "*/15 * * * *"   # ogni 15 minuti (GitHub può ritardare di qualche minuto)
-  workflow_dispatch: {}       # avvio manuale dal tab "Actions"
+    - cron: "*/15 * * * *"   # riserva: il cron di GitHub è poco affidabile
+  workflow_dispatch: {}       # avviato ogni 5 minuti da cron-job.org (e a mano dal tab "Actions")
 
 permissions:
   contents: write             # serve per salvare state.json nel repository
@@ -15,7 +15,7 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 17
+    timeout-minutes: 9
     steps:
       - uses: actions/checkout@v4
 
@@ -32,7 +32,7 @@ jobs:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           TZ: Europe/Rome
-          LISTEN_SECONDS: "780"   # risponde ai comandi per ~13 minuti
+          LISTEN_SECONDS: "270"   # risponde ai comandi fino al giro successivo (~5 min)
         run: python bot.py
 
       - name: Salva lo stato
