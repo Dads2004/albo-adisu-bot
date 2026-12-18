@@ -324,7 +324,9 @@ def descrivi_rif(rif: str) -> str:
 
 
 def format_atto(a: Atto) -> str:
-    oggetto = a.oggetto if len(a.oggetto) <= 1500 else a.oggetto[:1500].rsplit(" ", 1)[0] + "…"
+    oggetto = a.oggetto
+    while len(h(oggetto)) > 1500:  # limite sul testo già convertito in HTML
+        oggetto = oggetto[:len(oggetto) - 100].rsplit(" ", 1)[0] + "…"
     righe = [
         f"🆕 <b>Albo ADISU · reg. {h(a.reg_numero)}/{h(a.reg_anno)}</b>",
         "",
@@ -336,22 +338,29 @@ def format_atto(a: Atto) -> str:
     ]
     allegati = [x for x in a.allegati
                 if x[0].upper() != "ATTO" and not x[0].upper().startswith("CERTIFICATO DI PUBBLICAZIONE")]
-    if allegati:
-        righe.append("")
-        righe.append(f"📎 <b>Allegati ({len(allegati)})</b>")
-        for nome, url in allegati[:25]:
-            righe.append(f"• <a href=\"{h(url)}\">{h(nome)}</a>")
-        if len(allegati) > 25:
-            righe.append(f"• … e altri {len(allegati) - 25} sull'albo")
-    righe.append("")
+    coda = [""]
     link = [f"<a href=\"{h(a.url_atto)}\">Atto</a>"] if a.url_atto else []
     link.append(f"<a href=\"{h(ALBO_URL)}\">Albo</a>")
-    righe.append("🔗 " + " · ".join(link))
+    coda.append("🔗 " + " · ".join(link))
     tag = hashtags(a)
     if tag:
-        righe.append(tag)
-    testo = "\n".join(righe)
-    return testo if len(testo) <= 4000 else testo[:3990] + "…"
+        coda.append(tag)
+    if allegati:
+        # aggiunge i link agli allegati finché il messaggio resta sotto il limite di Telegram,
+        # senza mai tagliare un tag HTML a metà (altrimenti Telegram rifiuta il messaggio)
+        righe += ["", f"📎 <b>Allegati ({len(allegati)})</b>"]
+        mostrati = 0
+        for nome, url in allegati:
+            riga = f"• <a href=\"{h(url)}\">{h(nome)}</a>"
+            resto = len(allegati) - mostrati - 1
+            riserva = len(f"• … e altri {resto} sull'albo") + 1 if resto else 0
+            if len("\n".join(righe + [riga] + coda)) + riserva > 4000:
+                break
+            righe.append(riga)
+            mostrati += 1
+        if mostrati < len(allegati):
+            righe.append(f"• … e altri {len(allegati) - mostrati} sull'albo")
+    return "\n".join(righe + coda)
 
 
 def keyboard(a: Atto) -> str:
